@@ -7,7 +7,17 @@ import {
 import { sepolia } from 'viem/chains';
 import 'viem/window';
 
-export function ConnectWalletClient() {
+function ConnectPublicClient() {
+  // Delcare a Public Client
+  const publicClient = createPublicClient({
+    chain: sepolia,
+    transport: http()
+  });
+
+  return publicClient;
+}
+
+function ConnectWalletClient() {
   // Check for window.ethereum
   const transport = _validateWallet();
 
@@ -20,14 +30,12 @@ export function ConnectWalletClient() {
   return walletClient;
 }
 
-export function ConnectPublicClient() {
-  // Delcare a Public Client
-  const publicClient = createPublicClient({
-    chain: sepolia,
-    transport: http()
-  });
+let publicClient!: ReturnType<typeof ConnectPublicClient>;
+let walletClient!: ReturnType<typeof ConnectWalletClient>;
 
-  return publicClient;
+const initWeb3Clients = () => {
+  publicClient = ConnectPublicClient();
+  walletClient = ConnectWalletClient();
 }
 
 //////////////////////////////////////////////
@@ -42,3 +50,9 @@ function _validateWallet() {
     throw new Error(errorMessage);
   }
 }
+
+export {
+  initWeb3Clients,
+  publicClient,
+  walletClient
+};

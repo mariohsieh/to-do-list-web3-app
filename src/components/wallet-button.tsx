@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import {
-  ConnectPublicClient,
-  ConnectWalletClient
+  initWeb3Clients,
+  publicClient,
+  walletClient
 } from '../libraries/wallet';
 
 interface StatusPropType {
@@ -40,9 +41,8 @@ function WalletButton() {
   // Finally it updates the value for address & balance variable
   async function handleClick() {
     try {
-      // Instantiate a Public & Wallet Client
-      const publicClient = ConnectPublicClient();
-      const walletClient = ConnectWalletClient();
+      // Initialize web3 wallet clients
+      initWeb3Clients();
 
 
       console.log('walletButton: publicClient', publicClient);
@@ -73,7 +73,7 @@ function WalletButton() {
 
     } catch (error) {
       // Error handling
-      alert(`Transaction failed: ${error}`);
+      alert(`web3 wallet connection failed: ${error}`);
     }
   }
 
