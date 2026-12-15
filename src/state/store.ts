@@ -1,7 +1,10 @@
 import { configureStore } from '@reduxjs/toolkit';
+import walletReducer from './features/wallet-slice';
 
 export const makeStore = () => configureStore({
-  reducer: {}
+  reducer: {
+    wallet: walletReducer
+  }
 });
 
 // set types for AppStore, RootState, and AppDispatch
