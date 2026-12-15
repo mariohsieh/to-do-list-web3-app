@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import StoreProvider from '../store/store-provider';
+import StoreProvider from '@/redux/store-provider';
 import '@/styles/globals.css';
 
 export const metadata: Metadata = {
