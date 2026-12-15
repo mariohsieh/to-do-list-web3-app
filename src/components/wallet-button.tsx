@@ -13,10 +13,14 @@ interface StatusPropType {
 }
 
 function Status({ address, balance }: StatusPropType) {
+
+
   console.log('inside status component', {
     address,
-    balance,
+    balance
   });
+
+
 
   const dotColor = address ? 'bg-green-500 border-green-500' : 'bg-red-600 border-red-600';
   const statusText = address ? 'Connected' : 'Disconnected';
