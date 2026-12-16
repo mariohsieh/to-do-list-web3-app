@@ -1,15 +1,22 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useAppSelector, useAppDispatch } from '@/state/hooks';
+
 import {
   initWeb3Clients,
   publicClient,
   walletClient
 } from '../libraries/wallet';
+import {
+  setWalletAddress,
+  setWalletBalance,
+  toggleConnectionStatus
+} from '@/state/features/wallet-slice';
 
 interface StatusPropType {
   address: string | null;
-  balance: BigInt;
+  balance: bigint;
 }
 
 function Status({ address, balance }: StatusPropType) {
@@ -34,9 +41,27 @@ function Status({ address, balance }: StatusPropType) {
 }
 
 function WalletButton() {
+  // DEBUG
+  const dispatch = useAppDispatch();
+  const isConnected = useAppSelector((state) => state.wallet.isConnected);
+  console.log('walletButton: isConnected', isConnected);
+
+
   // State variables for address & balance
+  // should these be moved to parent component and passed down as props?
   const [address, setAddress] = useState<string | null>(null);
-  const [balance, setBalance] = useState<BigInt>(BigInt(0));
+  const [balance, setBalance] = useState<bigint>(BigInt(0));
+
+  // DEBUG
+
+  useEffect(() => {
+    if (address) {
+      dispatch(toggleConnectionStatus());
+      dispatch(setWalletAddress(address));
+      dispatch(setWalletBalance(balance.toString()));
+    }
+  }, [address, balance]);
+
 
   // Function requests connection and retrieves the address of wallet
   // Then it retrievies the balance of the address
@@ -82,7 +107,7 @@ function WalletButton() {
   return (
     <section>
       <Status address={address} balance={balance} />
-      <button className='px-8 py-2 border flex flex-row cursor-pointer' onClick={handleClick}>
+      <button className='px-8 py-2 border flex flex-row cursor-pointer' onClick={() => handleClick()}>
         <h4>Connect Wallet</h4>
       </button>
     </section>
