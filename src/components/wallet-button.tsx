@@ -1,17 +1,20 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import type { Address } from 'viem';
 import { useAppSelector, useAppDispatch } from '@/state/hooks';
 
 import {
+  ensureAnvilChain,
   initWeb3Clients,
   publicClient,
+  requestWalletAccounts,
   walletClient
 } from '../libraries/wallet';
 import {
+  setConnectionStatus,
   setWalletAddress,
-  setWalletBalance,
-  toggleConnectionStatus
+  setWalletBalance
 } from '@/state/features/wallet-slice';
 
 interface StatusPropType {
@@ -49,18 +52,57 @@ function WalletButton() {
 
   // State variables for address & balance
   // should these be moved to parent component and passed down as props?
-  const [address, setAddress] = useState<string | null>(null);
+  const [address, setAddress] = useState<Address | null>(null);
   const [balance, setBalance] = useState<bigint>(BigInt(0));
 
   // DEBUG
 
-  useEffect(() => {
-    if (address) {
-      dispatch(toggleConnectionStatus());
-      dispatch(setWalletAddress(address));
-      dispatch(setWalletBalance(balance.toString()));
+  const refreshAccountState = useCallback(async (account: Address | null) => {
+    if (!account) {
+      setAddress(null);
+      setBalance(BigInt(0));
+      return;
     }
-  }, [address, balance]);
+
+    if (!publicClient) {
+      initWeb3Clients();
+    }
+
+    const nextBalance = await publicClient.getBalance({ address: account });
+    setAddress(account);
+    setBalance(nextBalance);
+  }, []);
+
+  useEffect(() => {
+    dispatch(setConnectionStatus(Boolean(address)));
+    dispatch(setWalletAddress(address));
+    dispatch(setWalletBalance(address ? balance.toString() : '0'));
+  }, [address, balance, dispatch]);
+
+  useEffect(() => {
+    const ethereum = window.ethereum;
+    if (!ethereum?.on) {
+      return;
+    }
+
+    const handleAccountsChanged = (accounts: Address[]) => {
+      void refreshAccountState(accounts[0] ?? null);
+    };
+
+    const handleChainChanged = () => {
+      if (address) {
+        void refreshAccountState(address);
+      }
+    };
+
+    ethereum.on('accountsChanged', handleAccountsChanged);
+    ethereum.on('chainChanged', handleChainChanged);
+
+    return () => {
+      ethereum.removeListener('accountsChanged', handleAccountsChanged);
+      ethereum.removeListener('chainChanged', handleChainChanged);
+    };
+  }, [address, refreshAccountState]);
 
 
   // Function requests connection and retrieves the address of wallet
@@ -76,24 +118,17 @@ function WalletButton() {
       console.log('walletButton: walletClient', walletClient);
 
 
-      // Performs Wallet Action to retrieve wallet address
-      const accounts = await walletClient.requestAddresses();
-      const [address] = await walletClient.getAddresses();
-      const chainId = await walletClient.getChainId();
+      // Prompt wallet account selection, then switch/add Anvil before reading final address
+      const accounts = await requestWalletAccounts();
+      const chainId = await ensureAnvilChain();
+      const [selectedAddress] = await walletClient.getAddresses();
+      const activeAddress = selectedAddress ?? accounts[0] ?? null;
 
-      // Use wallet address to retrieve address balance
-      // for specified chain (sepolia)
-      const balance = await publicClient.getBalance({ address });
-
-      // Update values for address & balance state variable
-      setAddress(address);
-      setBalance(balance);
-
+      await refreshAccountState(activeAddress);
 
       console.log('walletButton: info', {
         accounts,
-        address,
-        balance,
+        address: activeAddress,
         chainId
       });
 
