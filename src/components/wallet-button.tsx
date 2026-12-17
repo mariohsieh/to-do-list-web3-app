@@ -1,15 +1,25 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import type { Address } from 'viem';
+import { useAppSelector, useAppDispatch } from '@/state/hooks';
+
 import {
+  ensureAnvilChain,
   initWeb3Clients,
   publicClient,
+  requestWalletAccounts,
   walletClient
 } from '../libraries/wallet';
+import {
+  setConnectionStatus,
+  setWalletAddress,
+  setWalletBalance
+} from '@/state/features/wallet-slice';
 
 interface StatusPropType {
   address: string | null;
-  balance: BigInt;
+  balance: bigint;
 }
 
 function Status({ address, balance }: StatusPropType) {
@@ -34,9 +44,66 @@ function Status({ address, balance }: StatusPropType) {
 }
 
 function WalletButton() {
+  // DEBUG
+  const dispatch = useAppDispatch();
+  const isConnected = useAppSelector((state) => state.wallet.isConnected);
+  console.log('walletButton: isConnected', isConnected);
+
+
   // State variables for address & balance
-  const [address, setAddress] = useState<string | null>(null);
-  const [balance, setBalance] = useState<BigInt>(BigInt(0));
+  // should these be moved to parent component and passed down as props?
+  const [address, setAddress] = useState<Address | null>(null);
+  const [balance, setBalance] = useState<bigint>(BigInt(0));
+
+  // DEBUG
+
+  const refreshAccountState = useCallback(async (account: Address | null) => {
+    if (!account) {
+      setAddress(null);
+      setBalance(BigInt(0));
+      return;
+    }
+
+    if (!publicClient) {
+      initWeb3Clients();
+    }
+
+    const nextBalance = await publicClient.getBalance({ address: account });
+    setAddress(account);
+    setBalance(nextBalance);
+  }, []);
+
+  useEffect(() => {
+    dispatch(setConnectionStatus(Boolean(address)));
+    dispatch(setWalletAddress(address));
+    dispatch(setWalletBalance(address ? balance.toString() : '0'));
+  }, [address, balance, dispatch]);
+
+  useEffect(() => {
+    const ethereum = window.ethereum;
+    if (!ethereum?.on) {
+      return;
+    }
+
+    const handleAccountsChanged = (accounts: Address[]) => {
+      void refreshAccountState(accounts[0] ?? null);
+    };
+
+    const handleChainChanged = () => {
+      if (address) {
+        void refreshAccountState(address);
+      }
+    };
+
+    ethereum.on('accountsChanged', handleAccountsChanged);
+    ethereum.on('chainChanged', handleChainChanged);
+
+    return () => {
+      ethereum.removeListener('accountsChanged', handleAccountsChanged);
+      ethereum.removeListener('chainChanged', handleChainChanged);
+    };
+  }, [address, refreshAccountState]);
+
 
   // Function requests connection and retrieves the address of wallet
   // Then it retrievies the balance of the address
@@ -51,24 +118,17 @@ function WalletButton() {
       console.log('walletButton: walletClient', walletClient);
 
 
-      // Performs Wallet Action to retrieve wallet address
-      const accounts = await walletClient.requestAddresses();
-      const [address] = await walletClient.getAddresses();
-      const chainId = await walletClient.getChainId();
+      // Prompt wallet account selection, then switch/add Anvil before reading final address
+      const accounts = await requestWalletAccounts();
+      const chainId = await ensureAnvilChain();
+      const [selectedAddress] = await walletClient.getAddresses();
+      const activeAddress = selectedAddress ?? accounts[0] ?? null;
 
-      // Use wallet address to retrieve address balance
-      // for specified chain (sepolia)
-      const balance = await publicClient.getBalance({ address });
-
-      // Update values for address & balance state variable
-      setAddress(address);
-      setBalance(balance);
-
+      await refreshAccountState(activeAddress);
 
       console.log('walletButton: info', {
         accounts,
-        address,
-        balance,
+        address: activeAddress,
         chainId
       });
 
@@ -82,7 +142,7 @@ function WalletButton() {
   return (
     <section>
       <Status address={address} balance={balance} />
-      <button className='px-8 py-2 border flex flex-row cursor-pointer' onClick={handleClick}>
+      <button className='px-8 py-2 border flex flex-row cursor-pointer' onClick={() => handleClick()}>
         <h4>Connect Wallet</h4>
       </button>
     </section>
