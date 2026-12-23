@@ -3,11 +3,13 @@ import {
   createSlice,
   PayloadAction
 } from '@reduxjs/toolkit';
+import type { Address } from 'viem';
+
 import { RootState } from '../store';
 
 interface WalletStateType {
   isConnected: boolean;
-  walletAddress: string | null;
+  walletAddress: Address | null;
   walletBalance: string;
 }
 
@@ -21,7 +23,7 @@ export const walletSlice = createSlice({
   name: 'wallet',
   initialState,
   reducers: {
-    setWalletAddress: (state, action: PayloadAction<string | null>) => {
+    setWalletAddress: (state, action: PayloadAction<Address | null>) => {
       state.walletAddress = action.payload;
     },
     setWalletBalance: (state, action: PayloadAction<string>) => {
