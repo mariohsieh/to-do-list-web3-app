@@ -27,14 +27,8 @@ export const walletSlice = createSlice({
     setWalletBalance: (state, action: PayloadAction<string>) => {
       state.walletBalance = action.payload;
     },
-    toggleConnectionStatus: (state) => {
-
-
-      console.log('::::::::::::::::::::::: inside toggleConnectionStatus reducer');
-      console.log('isConnected', state.isConnected);
-
-
-      state.isConnected = !state.isConnected;
+    setConnectionStatus: (state, action: PayloadAction<boolean>) => {
+      state.isConnected = action.payload;
     }
   }
 });
@@ -43,7 +37,7 @@ export const walletSlice = createSlice({
 export const {
   setWalletAddress,
   setWalletBalance,
-  toggleConnectionStatus
+  setConnectionStatus
 } = walletSlice.actions;
 
 // selectors
