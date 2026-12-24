@@ -8,8 +8,8 @@ function Home() {
         <h2>TO DO LIST WEB3 APP</h2>
       </header>
       <main className='min-h-screen bg-gray-900 flex flex-col items-center justify-start px-16 py-8'>
-        <WalletButton></WalletButton>
-        <TasksDisplay></TasksDisplay>
+        <WalletButton />
+        <TasksDisplay />
       </main>
     </>
   );
