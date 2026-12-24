@@ -47,6 +47,11 @@ export const wagmiAbi = [
         "internalType": "struct Task",
         "components": [
           {
+            "name": "id",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
             "name": "content",
             "type": "string",
             "internalType": "string"
@@ -81,6 +86,11 @@ export const wagmiAbi = [
         "type": "tuple[]",
         "internalType": "struct Task[]",
         "components": [
+          {
+            "name": "id",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
           {
             "name": "content",
             "type": "string",
