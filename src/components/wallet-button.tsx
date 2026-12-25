@@ -108,7 +108,7 @@ function WalletButton() {
   // Function requests connection and retrieves the address of wallet
   // Then it retrievies the balance of the address
   // Finally it updates the value for address & balance variable
-  async function handleClick() {
+  const handleClick = async () => {
     try {
       // Initialize web3 wallet clients
       initWeb3Clients();
@@ -142,7 +142,7 @@ function WalletButton() {
   return (
     <section>
       <Status address={address} balance={balance} />
-      <button className='px-8 py-2 border flex flex-row cursor-pointer' onClick={() => handleClick()}>
+      <button className='px-8 py-2 border flex flex-row cursor-pointer' onClick={handleClick}>
         <h4>Connect Wallet</h4>
       </button>
     </section>

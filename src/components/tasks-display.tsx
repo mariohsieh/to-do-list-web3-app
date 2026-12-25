@@ -2,93 +2,57 @@
 
 import { useEffect } from 'react';
 
-import { useAppSelector } from '@/state/hooks';
-import {
-  publicClient,
-  walletClient
-} from '@/libraries/wallet';
+import { useAppDispatch, useAppSelector } from '@/state/hooks';
 import {
   getConnectionStatus,
-  getWalletAddress,
-  getWalletBalance
+  getWalletAddress
 } from '@/state/features/wallet-slice';
-import { wagmiAbi } from '@/abi/to-do-list';
+import {
+  getTasks,
+  selectTaskIds,
+  selectTaskById
+} from '@/state/features/tasks-slice';
+
+interface TaskExcerptProps {
+  taskId: string;
+}
+
+function TaskExcerpt({ taskId }: TaskExcerptProps) {
+  // use taskId to get task
+  const task = useAppSelector(state => selectTaskById(state, taskId));
+  return (
+    <article key={task.id}>
+      <h4>{task.content.substring(0, 100)}</h4>
+    </article>
+  );
+}
 
 function TasksDisplay() {
+  const dispatch = useAppDispatch();
+
   const isConnected = useAppSelector(getConnectionStatus);
   const walletAddress = useAppSelector(getWalletAddress);
-  const walletBalance = useAppSelector(getWalletBalance);
-
-  // useEffect(() => {
-  //   console.log('tasks-display: inside useEffect', {
-  //     isConnected,
-  //     walletAddress,
-  //     walletBalance
-  //   });
-
-  //   async function getTasks() {
-  //     if (publicClient && walletAddress) {
-  //       // read from blockchain to get tasks
-  //       let getTasksResponse;
-  //       try {
-  //         getTasksResponse = await publicClient.readContract({
-  //           address: '0x5FbDB2315678afecb367f032d93F642f64180aa3',
-  //           abi: wagmiAbi,
-  //           functionName: 'getTasks'
-  //         });
-  //       } catch (err) {
-  //         console.log(err);
-  //       }
-
-  //       console.log('tasks-display: getsTasks', getTasksResponse);
-  //     }
-  //   }
-  //   getTasks();
-  // }, [isConnected, walletAddress, walletBalance]);
+  const taskIds = useAppSelector(selectTaskIds);
 
   const handleClick = async () => {
-    if (publicClient && walletClient && walletAddress) {
-      // read from blockchain to get tasks
-      let getTasksResponse;
-      try {
-        getTasksResponse = await publicClient.readContract({
-          account: walletAddress,
-          address: '0x5FbDB2315678afecb367f032d93F642f64180aa3',
-          abi: wagmiAbi,
-          functionName: 'getTasks'
-        });
-        console.log('tasks-display: getsTasks', getTasksResponse);
-      } catch (err) {
-        console.log(err);
-      }
+    if (isConnected && walletAddress) {
+      // dispatch action to get tasks
+      dispatch(getTasks());
     }
   };
 
-  // const createTask = async () => {
-  //   if (publicClient && walletClient && walletAddress) {
-  //     const { request } = await publicClient.simulateContract({
-  //       account: walletAddress,
-  //       address: '0x5FbDB2315678afecb367f032d93F642f64180aa3',
-  //       abi: wagmiAbi,
-  //       functionName: 'createTask',
-  //       args: ['happy new year']
-  //     })
-  //     const receipt = await walletClient.writeContractSync(request)
-  //   }
-  // };
-
-
-  // console.log('tasks-display: component start', {
-  //   publicClient,
-  //   walletClient,
-  //   walletAddress,
-  //   walletBalance
-  // });
-
+  if (!isConnected) {
+    return null;
+  }
 
   return (
     <section>
       <button className='cursor-pointer' onClick={handleClick}>Get Tasks</button>
+      {
+        taskIds.map((id) => (
+          <TaskExcerpt key={id} taskId={id} />
+        ))
+      }
     </section>
   );
 }

@@ -8,6 +8,13 @@ import {
 
 import { RootState } from '../store';
 import { createAppAsyncThunk } from '@/state/with-types';
+import {
+  publicClient,
+  walletClient
+} from '@/libraries/wallet';
+import { wagmiAbi } from '@/abi/to-do-list';
+import { getWalletAddress } from '@/state/features/wallet-slice';
+import { wallet } from 'viem/tempo/actions';
 
 
 ////////////////////////////////////////////////////
@@ -30,11 +37,35 @@ interface TasksState extends EntityState<Task, string> {
 ////////////////////////////////////////////////////
 // define thunks
 ////////////////////////////////////////////////////
-export const fetchTasks = createAppAsyncThunk(
-  'tasks/fetchTasks',
-  async () => {
-    // const response = await client.get<Post[]>('/fakeApi/posts');
-    // return response.data;
+export const getTasks = createAppAsyncThunk(
+  'tasks/getTasks',
+  async (arg, thunkApi): Promise<Task[]> => {
+    // read from blockchain to get tasks
+    const walletAddress = getWalletAddress(thunkApi.getState());
+
+    if (!walletAddress) {
+      return [];
+    }
+
+    const getTasksResponse = await publicClient.readContract({
+      account: walletAddress,
+      address: '0x5FbDB2315678afecb367f032d93F642f64180aa3',
+      abi: wagmiAbi,
+      functionName: 'getTasks'
+    });
+
+    console.log('tasks-slice: info', {
+      getTasksResponse
+    });
+
+    // NOTE: need to data massage the response from smart contract
+    return getTasksResponse.map((task, index) => ({
+      id: String(task.id),
+      content: task.content,
+      isComplete: task.isComplete,
+      createdAt: Number(task.createdAt),
+      updatedAt: Number(task.updatedAt)
+    }));
   },
   {
     condition(arg, thunkApi) {
@@ -46,6 +77,17 @@ export const fetchTasks = createAppAsyncThunk(
   }
 );
 
+// export const createTask = createAppAsyncThunk(
+//   create tasks
+//       const { request } = await publicClient.simulateContract({
+//         account: walletAddress,
+//         address: '0x5FbDB2315678afecb367f032d93F642f64180aa3',
+//         abi: wagmiAbi,
+//         functionName: 'createTask',
+//         args: ['happy new year']
+//       })
+//       const receipt = await walletClient.writeContractSync(request);
+// );
 
 ////////////////////////////////////////////////////
 // set initial values
@@ -74,13 +116,22 @@ export const taskSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchTasks.pending, (state) => {
+      .addCase(getTasks.pending, (state, action) => {
         state.status = 'pending';
       })
-      .addCase(fetchTasks.fulfilled, (state) => {
+      .addCase(getTasks.fulfilled, (state, action) => {
         state.status = 'fulfilled';
+
+
+        console.log('getTasks.fulfilled', {
+          state,
+          action
+        });
+
+
+        tasksAdapter.setAll(state, action.payload);
       })
-      .addCase(fetchTasks.rejected, (state) => {
+      .addCase(getTasks.rejected, (state, action) => {
         state.status = 'rejected';
       })
   }
