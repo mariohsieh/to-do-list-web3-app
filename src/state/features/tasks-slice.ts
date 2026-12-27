@@ -40,13 +40,14 @@ interface TasksState extends EntityState<Task, string> {
 export const getTasks = createAppAsyncThunk(
   'tasks/getTasks',
   async (arg, thunkApi): Promise<Task[]> => {
-    // read from blockchain to get tasks
+    // get wallet address
     const walletAddress = getWalletAddress(thunkApi.getState());
 
     if (!walletAddress) {
       return [];
     }
 
+    // read from blockchain to get tasks
     const getTasksResponse = await publicClient.readContract({
       account: walletAddress,
       address: '0x5FbDB2315678afecb367f032d93F642f64180aa3',
@@ -54,7 +55,7 @@ export const getTasks = createAppAsyncThunk(
       functionName: 'getTasks'
     });
 
-    console.log('tasks-slice: info', {
+    console.log('tasks-slice: getTasks info', {
       getTasksResponse
     });
 
@@ -77,17 +78,40 @@ export const getTasks = createAppAsyncThunk(
   }
 );
 
-// export const createTask = createAppAsyncThunk(
-//   create tasks
-//       const { request } = await publicClient.simulateContract({
-//         account: walletAddress,
-//         address: '0x5FbDB2315678afecb367f032d93F642f64180aa3',
-//         abi: wagmiAbi,
-//         functionName: 'createTask',
-//         args: ['happy new year']
-//       })
-//       const receipt = await walletClient.writeContractSync(request);
-// );
+export const createTask = createAppAsyncThunk(
+  'tasks/createTask',
+  async (arg, thunkApi) => {
+    // get wallet address
+    const walletAddress = getWalletAddress(thunkApi.getState());
+
+    if (!walletAddress) {
+      throw 'invalid wallet address';
+    }
+
+    // create tasks
+    const { request } = await publicClient.simulateContract({
+      account: walletAddress,
+      address: '0x5FbDB2315678afecb367f032d93F642f64180aa3',
+      abi: wagmiAbi,
+      functionName: 'createTask',
+      args: ['happy new year']
+    })
+    const receipt = await walletClient.writeContractSync(request);
+
+    console.log('create task receipt', receipt);
+
+    // get all tasks
+    //
+  },
+  {
+    condition(arg, thunkApi) {
+      const tasksStatus = selectTasksStatus(thunkApi.getState());
+      if (tasksStatus === 'pending') {
+        return false;
+      }
+    }
+  }
+);
 
 ////////////////////////////////////////////////////
 // set initial values
@@ -133,6 +157,27 @@ export const taskSlice = createSlice({
       })
       .addCase(getTasks.rejected, (state, action) => {
         state.status = 'rejected';
+        state.error = action.error.message ?? 'Unknown Error';
+      })
+      .addCase(createTask.pending, (state, action) => {
+        state.status = 'pending';
+      })
+      .addCase(createTask.fulfilled, (state, action) => {
+        state.status = 'fulfilled';
+
+
+        console.log('getTasks.fulfilled', {
+          state,
+          action
+        });
+
+
+        // tasksAdapter.setAll(state, action.payload);
+        // tasksAdapter.addOne(state, action.payload);
+      })
+      .addCase(createTask.rejected, (state, action) => {
+        state.status = 'rejected';
+        state.error = action.error.message ?? 'Unknown Error';
       })
   }
 });
