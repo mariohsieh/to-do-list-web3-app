@@ -1,4 +1,4 @@
-# Omega Sigma Tau Directory
+# To-do List Web3 Application
 
 A web application to interact with a to do list smart contract on the Ethereum blockchain.  Built using Next.js, React, and Tailwind CSS
 

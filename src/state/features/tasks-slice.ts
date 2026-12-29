@@ -5,6 +5,7 @@ import {
   createSlice,
   // PayloadAction
 } from '@reduxjs/toolkit';
+import type { Address } from 'viem';
 
 import { RootState } from '../store';
 import { createAppAsyncThunk } from '@/state/with-types';
@@ -37,35 +38,55 @@ interface TasksState extends EntityState<Task, string> {
 ////////////////////////////////////////////////////
 // define thunks
 ////////////////////////////////////////////////////
+// const BASE_REQUEST = {
+//   address: '0x5FbDB2315678afecb367f032d93F642f64180aa3',
+//   abi: wagmiAbi
+// };
+
+async function getTasksFromContract(walletAddress: Address): Promise<Task[]> {
+  const getTasksResponse = await publicClient.readContract({
+    account: walletAddress,
+    address: '0x5FbDB2315678afecb367f032d93F642f64180aa3',
+    abi: wagmiAbi,
+    functionName: 'getTasks'
+  });
+
+  return getTasksResponse.map((task) => ({
+    id: String(task.id),
+    content: task.content,
+    isComplete: task.isComplete,
+    createdAt: Number(task.createdAt),
+    updatedAt: Number(task.updatedAt)
+  }));
+}
+
 export const getTasks = createAppAsyncThunk(
   'tasks/getTasks',
   async (arg, thunkApi): Promise<Task[]> => {
-    // read from blockchain to get tasks
+    // get wallet address
     const walletAddress = getWalletAddress(thunkApi.getState());
 
     if (!walletAddress) {
       return [];
     }
 
-    const getTasksResponse = await publicClient.readContract({
-      account: walletAddress,
-      address: '0x5FbDB2315678afecb367f032d93F642f64180aa3',
-      abi: wagmiAbi,
-      functionName: 'getTasks'
-    });
+    let getTasksResponse;
 
-    console.log('tasks-slice: info', {
-      getTasksResponse
-    });
+    try {
+      getTasksResponse = await getTasksFromContract(walletAddress);
+    } catch (err) {
+      console.log('getTasks: error from contract getTasks call', err);
+      // throw err;
+      return [];
+    }
 
-    // NOTE: need to data massage the response from smart contract
-    return getTasksResponse.map((task, index) => ({
-      id: String(task.id),
-      content: task.content,
-      isComplete: task.isComplete,
-      createdAt: Number(task.createdAt),
-      updatedAt: Number(task.updatedAt)
-    }));
+    if (!getTasksResponse) {
+      console.log('getTasks: no response from contract getTasks call');
+      // throw err;
+      return [];
+    }
+
+    return getTasksResponse;
   },
   {
     condition(arg, thunkApi) {
@@ -77,17 +98,64 @@ export const getTasks = createAppAsyncThunk(
   }
 );
 
-// export const createTask = createAppAsyncThunk(
-//   create tasks
-//       const { request } = await publicClient.simulateContract({
-//         account: walletAddress,
-//         address: '0x5FbDB2315678afecb367f032d93F642f64180aa3',
-//         abi: wagmiAbi,
-//         functionName: 'createTask',
-//         args: ['happy new year']
-//       })
-//       const receipt = await walletClient.writeContractSync(request);
-// );
+
+export const createTask = createAppAsyncThunk(
+  'tasks/createTask',
+  async (arg: string, thunkApi): Promise<Task[]> => {
+    // get wallet address
+    const walletAddress = getWalletAddress(thunkApi.getState());
+
+    if (!walletAddress) {
+      throw 'invalid wallet address';
+    }
+
+    // create tasks
+    const { request } = await publicClient.simulateContract({
+      account: walletAddress,
+      address: '0x5FbDB2315678afecb367f032d93F642f64180aa3',
+      abi: wagmiAbi,
+      functionName: 'createTask',
+      args: [arg]
+    })
+    const receipt = await walletClient.writeContractSync(request);
+
+    // NOTE: what does the success response look like?
+    // does it have the whole task
+    console.log('create task receipt', {
+      receipt,
+      request
+    });
+
+    // get all tasks after new task is added
+    // then return array of tasks
+    let getTasksResponse;
+
+    try {
+      getTasksResponse = await getTasksFromContract(walletAddress);
+    } catch (err) {
+      console.log('createTask: error getting all tasks from blockchain', err);
+      // throw err;
+      return [];
+    }
+
+    if (!getTasksResponse) {
+      console.log('createTask: no response from getTasks from blockchain call');
+      // throw err;
+      return [];
+    }
+
+    return getTasksResponse;
+  },
+  {
+    condition(arg, thunkApi) {
+      const tasksStatus = selectTasksStatus(thunkApi.getState());
+      if (tasksStatus === 'pending') {
+        return false;
+      }
+    }
+  }
+);
+
 
 ////////////////////////////////////////////////////
 // set initial values
@@ -106,7 +174,7 @@ const initialState: TasksState = tasksAdapter.getInitialState({
 ///////////////////////////////////////////////////
 // create state slice and pass in the initial state
 ////////////////////////////////////////////////////
-export const taskSlice = createSlice({
+export const tasksSlice = createSlice({
   name: 'tasks',
   initialState,
   reducers: {},
@@ -133,6 +201,26 @@ export const taskSlice = createSlice({
       })
       .addCase(getTasks.rejected, (state, action) => {
         state.status = 'rejected';
+        state.error = action.error.message ?? 'Unknown Error';
+      })
+      .addCase(createTask.pending, (state, action) => {
+        state.status = 'pending';
+      })
+      .addCase(createTask.fulfilled, (state, action) => {
+        state.status = 'fulfilled';
+
+
+        console.log('createTask.fulfilled', {
+          state,
+          action
+        });
+
+
+        tasksAdapter.setAll(state, action.payload);
+      })
+      .addCase(createTask.rejected, (state, action) => {
+        state.status = 'rejected';
+        state.error = action.error.message ?? 'Unknown Error';
       })
   }
 });
@@ -154,7 +242,7 @@ export const {
 export const {
   selectTasksStatus,
   selectTasksError
-} = taskSlice.selectors;
+} = tasksSlice.selectors;
 
 // reducer
-export default taskSlice.reducer;
+export default tasksSlice.reducer;
