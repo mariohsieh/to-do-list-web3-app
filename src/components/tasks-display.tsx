@@ -46,12 +46,11 @@ function TasksDisplay() {
 
   const [taskValue, setTaskValue] = useState<string>('');
 
-  const getTasksHandler = async () => {
-    if (isConnected && walletAddress) {
-      // dispatch action to get tasks
-      await dispatch(getTasks());
+  useEffect(() => {
+    if (isConnected) {
+      dispatch(getTasks());
     }
-  };
+  }, [isConnected, dispatch]);
 
   const createTaskHandler = async () => {
     if (isConnected && walletAddress) {
@@ -76,15 +75,11 @@ function TasksDisplay() {
     ));
   }
 
-
   return (
     <>
       <section className=''>
         <h4>Task Actions</h4>
         <article className='flex flex-row justify-around'>
-          <button className='cursor-pointer px-4 py-2' onClick={getTasksHandler}>
-            <h6>Get Tasks</h6>
-          </button>
           <input type='search' placeholder='type a task' value={taskValue} onChange={(event) => setTaskValue(event.target.value)} className='border px-4 py-2' />
           <button className='cursor-pointer px-4 py-2' onClick={createTaskHandler}>
             <h6>Create Task</h6>
