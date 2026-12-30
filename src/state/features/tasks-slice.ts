@@ -117,14 +117,20 @@ export const createTask = createAppAsyncThunk(
       functionName: 'createTask',
       args: [arg]
     })
-    const receipt = await walletClient.writeContractSync(request);
 
-    // NOTE: what does the success response look like?
-    // does it have the whole task
-    console.log('create task receipt', {
-      receipt,
+
+    console.log('create task request', {
       request
     });
+
+
+    const receipt = await walletClient.writeContractSync(request);
+
+
+    console.log('create task receipt', {
+      receipt
+    });
+
 
     // get all tasks after new task is added
     // then return array of tasks

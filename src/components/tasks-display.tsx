@@ -23,13 +23,14 @@ function TaskExcerpt({ taskId }: TaskExcerptProps) {
   // use taskId to get task
   const task = useAppSelector(state => selectTaskById(state, taskId));
   return (
-    <article className='border m-2 px-8 py-2' key={task.id}>
+    <article className='border m-2 px-8 py-2 bg-amber-400 border-amber-400 text-black' key={task.id}>
       <h4>ID: {task.id}</h4>
       <h4>{task.content.substring(0, 100)}</h4>
-      <h4 className='cursor-pointer'>
+      <h6 className='cursor-pointer'>
         {
           task.isComplete ? 'Mark Incomplete' : 'Mark Complete'
-        }</h4>
+        }
+      </h6>
       <h6>Created on: {task.createdAt}</h6>
       <h6>Last updated: {task.updatedAt}</h6>
     </article>
@@ -46,21 +47,28 @@ function TasksDisplay() {
 
   const [taskValue, setTaskValue] = useState<string>('');
 
-  const getTasksHandler = async () => {
-    if (isConnected && walletAddress) {
-      // dispatch action to get tasks
-      await dispatch(getTasks());
+  useEffect(() => {
+    // fetch tasks after connection
+    if (isConnected) {
+      dispatch(getTasks());
     }
-  };
+  }, [isConnected, dispatch]);
 
   const createTaskHandler = async () => {
+    const taskText = taskValue.trim();
+    if (!taskText) {
+      alert('please add a task');
+      return;
+    }
+
     if (isConnected && walletAddress) {
       // dispatch action to create task
       await dispatch(createTask(taskValue));
+      setTaskValue('');
     }
   };
 
-  if (!isConnected) {
+  if (!isConnected || !taskIds) {
     return null;
   }
 
@@ -76,18 +84,14 @@ function TasksDisplay() {
     ));
   }
 
-
   return (
     <>
       <section className=''>
         <h4>Task Actions</h4>
-        <article className='flex flex-row justify-around'>
-          <button className='cursor-pointer px-4 py-2' onClick={getTasksHandler}>
-            <h6>Get Tasks</h6>
-          </button>
-          <input type='search' placeholder='type a task' value={taskValue} onChange={(event) => setTaskValue(event.target.value)} className='border px-4 py-2' />
-          <button className='cursor-pointer px-4 py-2' onClick={createTaskHandler}>
-            <h6>Create Task</h6>
+        <article className='flex flex-row justify-between'>
+          <input type='search' placeholder='type a task' value={taskValue} onChange={(event) => setTaskValue(event.target.value)} className='border mr-2 px-4 py-2' />
+          <button className='cursor-pointer ml-2 px-4 py-2 bg-sky-500 border-sky-500' onClick={createTaskHandler}>
+            <h6>+</h6>
           </button>
         </article>
       </section>
