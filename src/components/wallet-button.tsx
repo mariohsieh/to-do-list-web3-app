@@ -31,7 +31,6 @@ function Status({ address, balance }: StatusPropType) {
   });
 
 
-
   const dotColor = address ? 'bg-green-500 border-green-500' : 'bg-red-600 border-red-600';
   const statusText = address ? 'Connected' : 'Disconnected';
 
@@ -139,10 +138,13 @@ function WalletButton() {
     }
   }
 
+  const disableButton = !!address;
+  const buttonStyle = address ? 'border opacity-50' : 'bg-sky-500 border-sky-500 cursor-pointer';
+
   return (
     <section>
       <Status address={address} balance={balance} />
-      <button className='px-8 py-2 border flex flex-row cursor-pointer' onClick={handleClick}>
+      <button disabled={disableButton} className={`px-8 py-2 flex flex-row ${buttonStyle}`} onClick={handleClick}>
         <h4>Connect Wallet</h4>
       </button>
     </section>
