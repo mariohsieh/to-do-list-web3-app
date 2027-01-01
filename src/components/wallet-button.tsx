@@ -139,7 +139,7 @@ function WalletButton() {
   }
 
   const disableButton = !!address;
-  const buttonStyle = address ? 'border opacity-50' : 'bg-sky-500 border-sky-500 cursor-pointer';
+  const buttonStyle = address ? 'border opacity-50' : 'bg-blue border-blue cursor-pointer';
 
   return (
     <section>
