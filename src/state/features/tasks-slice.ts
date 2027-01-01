@@ -4,9 +4,10 @@ import {
   // createSelector,
   createSlice,
   // PayloadAction
-  type AsyncThunk
+  type AsyncThunk,
+  type AsyncThunkConfig
 } from '@reduxjs/toolkit';
-import type { Address } from 'viem';
+// import type { Address } from 'viem';
 
 import { RootState } from '../store';
 import { createAppAsyncThunk } from '@/state/with-types';
@@ -16,15 +17,15 @@ import {
 } from '@/libraries/wallet';
 import { wagmiAbi } from '@/abi/to-do-list';
 import { getWalletAddress } from '@/state/features/wallet-slice';
-import { wallet } from 'viem/tempo/actions';
+// import { wallet } from 'viem/tempo/actions';
 
 
 ////////////////////////////////////////////////////
 // define types
 ////////////////////////////////////////////////////
-type GenericAsyncThunk = AsyncThunk<unknown, unknown, any>;
+type GenericAsyncThunk = AsyncThunk<unknown, unknown, AsyncThunkConfig>;
 type PendingAction = ReturnType<GenericAsyncThunk['pending']>;
-// type RejectedAction = ReturnType<GenericAsyncThunk['rejected']>;
+type RejectedAction = ReturnType<GenericAsyncThunk['rejected']>;
 type FulfilledAction = ReturnType<GenericAsyncThunk['fulfilled']>;
 
 interface Task {
@@ -213,22 +214,17 @@ export const tasksSlice = createSlice({
       .addCase(getTasks.fulfilled, (state, action) => {
         tasksAdapter.setAll(state, action.payload);
       })
-      .addCase(getTasks.rejected, (state, action) => {
-        state.status = 'rejected';
-        state.error = action.error.message ?? 'Unknown Error';
-      })
-      .addCase(createTask.rejected, (state, action) => {
-        state.status = 'rejected';
-        state.error = action.error.message ?? 'Unknown Error';
-      })
-      .addCase(updateTask.rejected, (state, action) => {
-        state.status = 'rejected';
-        state.error = action.error.message ?? 'Unknown Error';
-      })
       .addMatcher<PendingAction>(
         (action) => action.type.endsWith('/pending'),
         (state, action) => {
           state.status = 'pending';
+        }
+      )
+      .addMatcher<RejectedAction>(
+        (action) => action.type.endsWith('/rejected'),
+        (state, action) => {
+          state.status = 'rejected';
+          state.error = action.error.message ?? 'Unknown Error';
         }
       )
       .addMatcher<FulfilledAction>(
