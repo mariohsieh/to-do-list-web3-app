@@ -4,6 +4,8 @@
 :root {
   --background: #000000;
   --foreground: #ffffff;
+  --uclaBlue: #2774AE;
+  --uclaGold:  #FFD100;
 }
 
 body {
@@ -12,4 +14,20 @@ body {
   font-family: 'Ubuntu Mono', 'Courier New', monospace;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+.bg-blue {
+  background-color: var(--uclaBlue);
+}
+
+.border-blue {
+  border-color: var(--uclaBlue);
+}
+
+.bg-gold {
+  background-color: var(--uclaGold);
+}
+
+.border-gold {
+  border-color: var(--uclaGold);
 }
